@@ -1,277 +1,136 @@
 # Modelo de datos — Costumes
 
-## 1. Propósito
+## 1. Propósito y fuente
 
-Este documento describe el modelo de datos de `Costumes` y las principales entidades necesarias para gestionar asesores, clientes, categorías, trajes, alquileres y devoluciones.
+Costumes utiliza PostgreSQL 16. El esquema de negocio se crea mediante la [migración de Laravel](../api/database/migrations/2026_11_10_000001_create_costumes_schema.php) y se administra desde el backend. Este documento describe las seis tablas de negocio efectivamente implementadas; Laravel mantiene además su tabla técnica `migrations`.
 
-El modelo debe conservar el historial de las operaciones y garantizar la consistencia de la disponibilidad de los trajes.
+## 2. Diccionario de datos
+
+Todos los `id` son UUID y claves primarias. Los campos son obligatorios salvo aquellos marcados como anulables. Las claves foráneas restringen la eliminación del registro referenciado.
 
-## 2. Entidades principales
+### `categories` — Categorías
 
-El sistema utiliza las siguientes entidades:
+| Campo | Tipo | Restricción / significado |
+|---|---|---|
+| `id` | UUID | PK |
+| `name` | varchar(120) | Único; nombre de categoría |
 
-- Asesor.
-- Cliente.
-- Categoría.
-- Traje.
-- Alquiler.
-- Línea de alquiler.
-- Devolución.
+La migración siembra `gala`, `folclor`, `teatro`, `infantiles` y `temporada` con identificadores UUID fijos.
 
-## 3. Asesor
+### `operators` — Operadores
 
-Representa al usuario encargado de operar las funcionalidades administrativas del sistema.
+| Campo | Tipo | Restricción / significado |
+|---|---|---|
+| `id` | UUID | PK |
+| `username` | varchar(120) | Único; credencial de identificación |
+| `password_hash` | varchar(512) | Hash Argon2id; nunca se devuelve por API |
+| `role` | varchar(40) | `admin` o `advisor` |
 
-### Datos principales
+El administrador inicial se provisiona desde variables de entorno; la API permite al administrador crear asesores. Los clientes no tienen credenciales.
 
-- Identificador.
-- Nombre.
-- Correo electrónico.
-- Contraseña.
-- Fecha de creación.
-- Fecha de actualización.
+### `customers` — Clientes
 
-### Consideraciones
+| Campo | Tipo | Restricción / significado |
+|---|---|---|
+| `id` | UUID | PK |
+| `full_name` | varchar(200) | Nombre completo |
+| `document_number` | varchar(30) | Único; documento de identificación |
 
-- El correo electrónico permite identificar al asesor durante la autenticación.
-- La contraseña debe almacenarse mediante hash y nunca en texto plano.
+El campo `active_rentals` de la API se calcula contando las líneas pendientes del cliente; no es una columna de esta tabla.
 
-## 4. Cliente
+### `costumes` — Trajes
 
-Representa a la persona que puede recibir trajes en alquiler.
+| Campo | Tipo | Restricción / significado |
+|---|---|---|
+| `id` | UUID | PK |
+| `name` | varchar(250) | Nombre |
+| `designer` | varchar(200) | Diseñador |
+| `reference` | varchar(50) | Referencia única entre trajes activos |
+| `category_id` | UUID | FK a `categories.id` |
+| `total_units` | integer | Mayor o igual a 1 |
+| `available_units` | integer | Entre 0 y `total_units` |
+| `cover_key` | varchar(512) | Anulable; clave de imagen almacenada fuera de la BD |
+| `deleted_at` | timestamptz | Anulable; fecha de baja lógica |
 
-### Datos principales
+La referencia se normaliza a mayúsculas y admite de 2 a 50 letras ASCII, números o guiones. Las unidades se representan como cantidades, no como registros individuales. Una baja lógica mantiene el registro y lo excluye del catálogo activo. No se permite retirar un traje con líneas pendientes de devolución.
 
-- Identificador.
-- Nombre.
-- Documento.
-- Información de contacto.
-- Fecha de creación.
-- Fecha de actualización.
+### `rentals` — Alquileres
 
-### Relaciones
+| Campo | Tipo | Restricción / significado |
+|---|---|---|
+| `id` | UUID | PK |
+| `customer_id` | UUID | FK a `customers.id` |
+| `rented_by_operator_id` | UUID | FK a `operators.id` |
+| `rented_at` | timestamptz | Instante del alquiler |
 
-Un cliente puede tener múltiples alquileres.
+No existe una columna persistente `status`: el estado se calcula a partir de las líneas. Tampoco existe una fecha límite en la cabecera; se registra en cada línea.
 
-### Consideraciones
+### `rental_items` — Líneas de alquiler y devoluciones
 
-Antes de registrar un nuevo alquiler se debe verificar:
+| Campo | Tipo | Restricción / significado |
+|---|---|---|
+| `id` | UUID | PK |
+| `rental_id` | UUID | FK a `rentals.id` |
+| `costume_id` | UUID | FK a `costumes.id` |
+| `costume_name` | varchar(250) | Nombre congelado |
+| `reference` | varchar(50) | Referencia congelada |
+| `category_name` | varchar(120) | Categoría congelada |
+| `due_at` | timestamptz | Fecha límite de devolución |
+| `returned_at` | timestamptz | Anulable; instante de devolución |
 
-- Que no tenga más de cinco trajes sin devolver.
-- Que no tenga alquileres vencidos pendientes de devolución.
+La combinación (`rental_id`, `costume_id`) es única. Cada línea representa una unidad de un traje; no existe un campo de cantidad. La devolución se registra actualizando `returned_at` de la línea, sin crear una tabla independiente de devoluciones. El modelo tampoco incorpora columnas `created_at` ni `updated_at` en las seis tablas de negocio.
 
-## 5. Categoría
+## 3. Relaciones
 
-Representa la clasificación de los trajes disponibles en el catálogo.
+```mermaid
+erDiagram
+    categories ||--o{ costumes : clasifica
+    customers ||--o{ rentals : realiza
+    operators ||--o{ rentals : registra
+    rentals ||--|{ rental_items : contiene
+    costumes ||--o{ rental_items : corresponde
+```
 
-### Datos principales
+Un alquiler contiene entre una y tres líneas diferentes según el contrato de API. La cardinalidad mínima y máxima de las líneas se valida en el backend. El límite acumulado por cliente es de cinco unidades pendientes de devolución.
 
-- Identificador.
-- Nombre.
+## 4. Restricciones e índices
 
-### Categorías iniciales
+| Restricción o índice | Finalidad |
+|---|---|
+| `ck_costume_total_positive` | `total_units >= 1` |
+| `ck_costume_available_range` | `0 <= available_units <= total_units` |
+| `ck_operator_role` | Restringe los roles a `admin` y `advisor` |
+| `ux_active_costume_reference` | Índice único parcial por `reference` cuando `deleted_at` es nulo |
+| `ix_active_costume_category_name` | Índice parcial por categoría y nombre de trajes activos |
+| `ix_open_rental_due` | Índice parcial por `due_at` de líneas sin devolver |
+| Índices de `rentals.rented_at` y `rental_items.costume_id` | Apoyo a consultas por fecha y traje |
+| Restricción única de `rental_items` | Impide repetir un traje dentro del mismo alquiler |
 
-El sistema cuenta inicialmente con:
+Además de las claves primarias, existen restricciones únicas en `categories.name`, `operators.username` y `customers.document_number`.
 
-1. Gala.
-2. Folclor.
-3. Teatro.
-4. Infantiles.
-5. Temporada.
+## 5. Reglas de integridad y operaciones
 
-### Relaciones
+- **RN-01 y RN-03:** el adaptador cuenta las líneas pendientes del cliente y rechaza nuevos alquileres si exceden cinco o si hay vencimientos.
+- **RN-02:** `due_at` se calcula como `rented_at` más cuatro días, en UTC.
+- **RN-04:** cada alquiler descuenta una unidad por línea y una devolución válida recupera una. La modificación del total conserva las unidades actualmente alquiladas.
+- **RN-05:** `costume_name`, `reference` y `category_name` se copian al alquilar; los cambios de catálogo no modifican esos datos históricos.
+- **RN-06:** las operaciones y devoluciones se conservan; la baja del traje se realiza mediante `deleted_at`.
 
-Una categoría puede estar asociada con múltiples trajes.
+El [adaptador de persistencia](../api/app/Adapters/DatabaseRentalAdapter.php) utiliza transacciones y bloqueos de filas (`lockForUpdate`). En la creación bloquea primero el cliente y después los trajes en orden de identificador; valida las existencias antes de insertar el alquiler. En la devolución bloquea el traje y la línea, comprueba que esta no haya sido devuelta y actualiza ambas filas dentro de la misma transacción. Las restricciones de PostgreSQL constituyen una protección adicional.
 
-## 6. Traje
+## 6. Estados y fechas
 
-Representa un traje o disfraz disponible dentro del catálogo.
+| Estado calculado | Condición |
+|---|---|
+| `closed` | Todas las líneas fueron devueltas |
+| `overdue` | Hay al menos una línea sin devolver con `due_at` anterior al instante actual |
+| `open` | Hay líneas pendientes, ninguna vencida |
 
-### Datos principales
+Las fechas de negocio utilizan `timestampTz` en la migración. Las respuestas de la API representan los instantes en UTC con formato ISO 8601 terminado en `Z`.
 
-- Identificador.
-- Referencia.
-- Nombre.
-- Categoría.
-- Unidades totales.
-- Unidades disponibles.
-- Estado.
-- Fecha de creación.
-- Fecha de actualización.
+## 7. Verificación
 
-### Consideraciones
-
-Cada traje debe identificarse mediante una referencia.
-
-La disponibilidad debe cumplir permanentemente:
-
-`0 <= unidades disponibles <= unidades totales`
-
-Los trajes no se eliminan físicamente del catálogo. Cuando corresponda retirarlos, se utiliza baja lógica.
-
-## 7. Alquiler
-
-Representa la operación mediante la cual se entregan uno o varios trajes a un cliente.
-
-### Datos principales
-
-- Identificador.
-- Cliente.
-- Asesor.
-- Fecha de alquiler.
-- Fecha límite de devolución.
-- Estado.
-- Fecha de creación.
-- Fecha de actualización.
-
-### Relaciones
-
-- Un alquiler pertenece a un cliente.
-- Un alquiler es registrado por un asesor.
-- Un alquiler contiene una o varias líneas de alquiler.
-
-### Consideraciones
-
-El plazo de alquiler es de cuatro días.
-
-Las fechas e instantes deben manejarse en UTC.
-
-Los alquileres forman parte del historial del sistema y no deben eliminarse.
-
-## 8. Línea de alquiler
-
-Representa cada traje incluido dentro de una operación de alquiler.
-
-### Datos principales
-
-- Identificador.
-- Alquiler.
-- Traje.
-- Información congelada del traje.
-- Cantidad.
-
-### Relaciones
-
-- Cada línea pertenece a un alquiler.
-- Cada línea está relacionada con un traje.
-
-### Información congelada
-
-La información necesaria del traje debe conservarse dentro de la línea de la operación.
-
-Los cambios posteriores realizados sobre el catálogo no deben modificar la información histórica del alquiler.
-
-## 9. Devolución
-
-Representa el registro del retorno de un traje previamente alquilado.
-
-### Datos principales
-
-- Identificador.
-- Alquiler o línea correspondiente.
-- Fecha de devolución.
-- Cantidad devuelta.
-- Fecha de creación.
-
-### Consideraciones
-
-Las devoluciones deben conservarse como parte del historial del sistema y no deben eliminarse.
-
-Una devolución válida debe actualizar la disponibilidad correspondiente del traje.
-
-Las fechas se manejan en UTC.
-
-## 10. Relaciones principales
-
-Las relaciones generales del modelo son:
-
-**Categoría 1 → N Trajes**
-
-Una categoría puede contener varios trajes.
-
-**Cliente 1 → N Alquileres**
-
-Un cliente puede realizar varios alquileres a lo largo del tiempo.
-
-**Asesor 1 → N Alquileres**
-
-Un asesor puede registrar múltiples alquileres.
-
-**Alquiler 1 → N Líneas de alquiler**
-
-Un alquiler puede incluir uno o varios trajes.
-
-**Traje 1 → N Líneas de alquiler**
-
-Un traje puede aparecer en diferentes operaciones de alquiler.
-
-**Alquiler/Línea → Devolución**
-
-Las devoluciones se relacionan con las operaciones previamente registradas.
-
-## 11. Representación general
-
-`Categoría`
-
-↓
-
-`Traje`
-
-↓
-
-`Línea de alquiler`
-
-↓
-
-`Alquiler`
-
-↙        ↘
-
-`Cliente`   `Asesor`
-
-↓
-
-`Devolución`
-
-## 12. Integridad de disponibilidad
-
-La cantidad disponible de un traje debe mantenerse consistente durante los alquileres y devoluciones.
-
-Al registrar un alquiler:
-
-`disponibles = disponibles - cantidad alquilada`
-
-Al registrar una devolución válida:
-
-`disponibles = disponibles + cantidad devuelta`
-
-En ningún caso debe cumplirse:
-
-`disponibles < 0`
-
-ni:
-
-`disponibles > unidades totales`
-
-## 13. Concurrencia
-
-Cuando dos operaciones intenten utilizar simultáneamente la última unidad disponible, el acceso a la disponibilidad debe controlarse para impedir que ambas operaciones sean confirmadas.
-
-Solo una operación puede modificar exitosamente la disponibilidad.
-
-La segunda debe ser rechazada con respuesta HTTP `409`.
-
-## 14. Conservación histórica
-
-El modelo debe preservar el historial de alquileres y devoluciones.
-
-Por esta razón:
-
-- Los alquileres no se eliminan.
-- Las devoluciones no se eliminan.
-- El catálogo utiliza baja lógica.
-- La información congelada de las líneas de alquiler no cambia cuando se modifica posteriormente el catálogo.
-
-## 15. Manejo de fechas
-
-Las fechas e instantes almacenados por el sistema deben manejarse en UTC para mantener un criterio uniforme en alquileres, vencimientos y devoluciones.
+- [Contrato HTTP](api-contract.md): representación de recursos y operaciones.
+- [ADR-001](adr/ADR-001.md), [ADR-002](adr/ADR-002.md) y [ADR-003](adr/ADR-003.md): migraciones, concurrencia e historial.
+- [Pruebas y evidencias](testing/README.md): CP-07 a CP-12 y CP-15, complementadas por la suite automatizada.
+- [Trazabilidad](traceability.md): relación con historias, reglas y requisitos.
