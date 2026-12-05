@@ -12,7 +12,7 @@ Las evidencias permiten verificar el funcionamiento de los principales procesos 
 
 | Prueba | Validación | Resultado | Evidencia |
 |---|---|---|---|
-| CP-01 | Servicios Docker | Aprobada | [Ver evidencia](evidence/01_docker_services.png) |
+| CP-01 | Servicios Docker | Aprobada | [Ver evidencia](evidence/01_docker-services.png) |
 | CP-02 | Estado de la API | Aprobada | [Ver evidencia](evidence/02_api_health.png) |
 | CP-03 | Pruebas automatizadas | Aprobada | [Ver evidencia](evidence/03_automated_tests.png) |
 | CP-04 | Carga de datos por API | Aprobada | [Ver evidencia](evidence/04_data_seeder.png) |
@@ -36,7 +36,7 @@ Los servicios `api`, `app`, `db` y `page` iniciaron correctamente y PostgreSQL a
 
 **Resultado:** Aprobada.
 
-[Ver evidencia](evidence/01_docker_services.png)
+[Ver evidencia](evidence/01_docker-services.png)
 
 ## CP-02 — Estado de la API
 
@@ -101,7 +101,7 @@ role: admin
 access_token: GENERADO
 ```
 
-La evidencia no expone la contraseña ni el contenido del token.
+En el resumen se omiten las credenciales y el contenido del token.
 
 **Resultado:** Aprobada.
 
@@ -160,12 +160,7 @@ También se comprobó que `due_at` quedó establecido cuatro días después de `
 
 Se registró la devolución del traje utilizado en CP-08.
 
-La API respondió:
-
-```text
-HTTP 200
-rental_status: closed
-```
+La solicitud de devolución respondió HTTP `200` y devolvió la línea actualizada con `returned_at`. Una consulta posterior mediante `GET /api/v1/rentals/{id}` confirmó `status: closed`.
 
 El campo `returned_at` quedó registrado y el alquiler pasó correctamente de `open` a `closed`.
 
@@ -288,6 +283,19 @@ Tanto la mediana como el tiempo máximo obtenido se mantuvieron por debajo del l
 **Resultado:** Aprobada.
 
 [Ver evidencia](evidence/15_catalogue_benchmark.png)
+
+## Reproducción y alcance de las comprobaciones
+
+Consultar [infraestructura](../../infra/README.md) para configurar las variables y levantar los servicios. Desde `infra/`, con un entorno de pruebas y la base de datos de pruebas correctamente configurados:
+
+```bash
+docker compose up --build -d
+docker compose exec api vendor/bin/phpunit
+```
+
+La suite contiene 22 archivos de pruebas Feature y 8 Unit (30 archivos de pruebas, sin contar `TestCase.php`). Utiliza `RefreshDatabase`: no ejecutarla sobre una base con datos que deban conservarse. La prueba HTTP de concurrencia y la medición del catálogo se realizan por separado con los scripts de [tool](../../tool/README.md); no forman parte de las 30 pruebas de PHPUnit. El benchmark requiere preparar 5.000 trajes reales previamente; el script no los crea. CP-10 utiliza una fecha ajustada únicamente en un entorno de prueba para reproducir el vencimiento, no un endpoint de modificación de fechas.
+
+Los resultados de este documento corresponden a las evidencias históricas registradas. Las modificaciones de documentación no constituyen una nueva ejecución de las pruebas ni amplían por sí solas su cobertura. La relación entre requisitos, implementación y verificaciones se encuentra en [traceability.md](../traceability.md).
 
 ## Resultado general
 
