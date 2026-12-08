@@ -1,4 +1,4 @@
-# Contrato HTTP — Costumes
+# Contrato HTTP --- Costumes
 
 ## 1. Convenciones generales
 
@@ -6,9 +6,13 @@ La API utiliza como ruta base:
 
 `/api/v1`
 
-La comunicación se realiza mediante JSON UTF-8 utilizando nombres de propiedades en `snake_case`.
+La comunicación de datos se realiza mediante JSON UTF-8 utilizando
+nombres de propiedades en `snake_case`. Las portadas son la excepción:
+se cargan con `multipart/form-data` y se consultan como contenido
+binario.
 
-Los identificadores utilizan UUID v4 y las fechas se representan en formato ISO 8601 UTC terminadas en `Z`.
+Los identificadores utilizan UUID v4 y las fechas se representan en
+formato ISO 8601 UTC terminadas en `Z`.
 
 Todos los endpoints requieren autenticación mediante:
 
@@ -16,22 +20,24 @@ Todos los endpoints requieren autenticación mediante:
 
 excepto:
 
-- `POST /auth/login`
-- `GET /health`
+-   `POST /auth/login`
+-   `GET /health`
 
 Los mensajes destinados al usuario se presentan en español.
 
 ## 2. Paginación
 
-Los endpoints que retornan colecciones utilizan:
+Las consultas de trajes, clientes y alquileres (`GET /costumes`,
+`GET /customers`, `GET /rentals`) utilizan:
 
 `page=1&size=20`
 
-El tamaño máximo permitido es `50`.
+El tamaño máximo permitido es `50`. Las categorías, los vencidos y el
+reporte no usan esta paginación.
 
 Formato general de respuesta:
 
-```json
+``` json
 {
   "items": [],
   "page": 1,
@@ -44,7 +50,7 @@ Formato general de respuesta:
 
 Los errores utilizan una estructura uniforme:
 
-```json
+``` json
 {
   "code": "COSTUME_NOT_AVAILABLE",
   "message": "No hay unidades disponibles.",
@@ -54,17 +60,38 @@ Los errores utilizan una estructura uniforme:
 
 Los códigos HTTP utilizados son:
 
-| Código | Uso |
-|---|---|
-| `200` | Consulta u operación completada correctamente. |
-| `201` | Recurso u operación creada correctamente. |
-| `401` | Autenticación ausente o inválida. |
-| `403` | El usuario autenticado no posee el rol requerido. |
-| `404` | El recurso solicitado no existe. |
-| `409` | Conflicto con el estado actual del sistema. |
-| `422` | Datos o reglas de validación inválidos. |
+  -----------------------------------------------------------------------
+  Código                              Uso
+  ----------------------------------- -----------------------------------
+  `200`                               Consulta u operación completada
+                                      correctamente.
 
-`details` nunca debe exponer consultas SQL, rutas internas, contraseñas, hashes, claves, secretos ni trazas de ejecución.
+  `201`                               Recurso u operación creada
+                                      correctamente.
+
+  `204`                               Baja lógica o eliminación de
+                                      portada completada, sin cuerpo de
+                                      respuesta.
+
+  `401`                               Autenticación ausente o inválida.
+
+  `403`                               El usuario autenticado no posee el
+                                      rol requerido.
+
+  `404`                               El recurso solicitado no existe.
+
+  `409`                               Conflicto con el estado actual del
+                                      sistema.
+
+  `422`                               Datos o reglas de validación
+                                      inválidos.
+
+  `500`                               Error interno sin detalles técnicos
+                                      expuestos.
+  -----------------------------------------------------------------------
+
+`details` nunca debe exponer consultas SQL, rutas internas, contraseñas,
+hashes, claves, secretos ni trazas de ejecución.
 
 ## 4. Autenticación
 
@@ -74,16 +101,16 @@ Los códigos HTTP utilizados son:
 
 Solicitud:
 
-```json
+``` json
 {
   "username": "advisor01",
-  "password": "password"
+  "password": "<contraseña de ejemplo>"
 }
 ```
 
 Respuesta exitosa:
 
-```json
+``` json
 {
   "access_token": "token",
   "token_type": "Bearer",
@@ -106,7 +133,7 @@ Credenciales inválidas:
 
 Respuesta:
 
-```json
+``` json
 {
   "status": "ok"
 }
@@ -122,21 +149,25 @@ Permite crear únicamente usuarios con rol `advisor`.
 
 Solicitud:
 
-```json
+``` json
 {
   "username": "advisor01",
-  "password": "password",
+  "password": "<contraseña de al menos 12 caracteres>",
   "role": "advisor"
 }
 ```
 
-No se permite crear usuarios con rol `admin` mediante la API.
+El nombre de usuario se recorta y se normaliza a minúsculas. La
+contraseña debe tener al menos 12 caracteres. No se permite crear
+usuarios con rol `admin` mediante la API.
+
+Respuesta `201`: campos `id`, `username` y `role`.
 
 Posibles errores:
 
-- `409 USERNAME_TAKEN`
-- `422 VALIDATION_ERROR`
-- `403 FORBIDDEN_ROLE`
+-   `409 USERNAME_TAKEN`
+-   `422 VALIDATION_ERROR`
+-   `403 FORBIDDEN_ROLE`
 
 Las respuestas nunca incluyen la contraseña ni su hash.
 
@@ -146,13 +177,14 @@ Las respuestas nunca incluyen la contraseña ni su hash.
 
 **Acceso:** autenticado.
 
-Retorna las cinco categorías disponibles:
+Retorna HTTP `200` con un arreglo de objetos `id` y `name`, ordenado por
+nombre. Las cinco categorías disponibles son:
 
-- gala
-- folclor
-- teatro
-- infantiles
-- temporada
+-   gala
+-   folclor
+-   teatro
+-   infantiles
+-   temporada
 
 ## 8. Trajes
 
@@ -162,12 +194,13 @@ Retorna las cinco categorías disponibles:
 
 Parámetros disponibles:
 
-- `q`
-- `category_id`
-- `page`
-- `size`
+-   `q`
+-   `category_id`
+-   `page`
+-   `size`
 
-Permite buscar trajes activos por nombre o diseñador y filtrar por categoría.
+Permite buscar trajes activos por nombre o diseñador y filtrar por
+categoría.
 
 ### GET `/costumes/{id}`
 
@@ -185,7 +218,7 @@ Si no existe o se encuentra dado de baja:
 
 Solicitud:
 
-```json
+``` json
 {
   "name": "Traje de gala clásico",
   "designer": "Diseñador",
@@ -195,9 +228,12 @@ Solicitud:
 }
 ```
 
-Al crear el traje:
+Al crear el traje (HTTP `201`):
 
 `available_units = total_units`
+
+La referencia se normaliza a mayúsculas y admite de 2 a 50 letras ASCII,
+números o guiones; `total_units` debe ser un entero mayor o igual a 1.
 
 Una referencia activa duplicada produce:
 
@@ -209,7 +245,7 @@ Una referencia activa duplicada produce:
 
 Permite reemplazar:
 
-```json
+``` json
 {
   "name": "Traje de gala clásico",
   "designer": "Diseñador",
@@ -218,13 +254,18 @@ Permite reemplazar:
 }
 ```
 
-Al modificar `total_units`, las unidades disponibles se ajustan según la diferencia sin permitir valores por debajo de cero ni por encima del total.
+La referencia no se modifica mediante este endpoint. Al modificar
+`total_units`, las unidades disponibles se ajustan según la diferencia
+sin permitir valores por debajo de cero ni por encima del total. La
+respuesta exitosa es `200` con el objeto traje; un total insuficiente
+para cubrir unidades alquiladas recibe `422 VALIDATION_ERROR`.
 
 ### DELETE `/costumes/{id}`
 
 **Rol:** `admin`
 
-Realiza la baja lógica del traje.
+Realiza la baja lógica del traje mediante `deleted_at`. Responde `204`
+sin cuerpo.
 
 No elimina físicamente el registro.
 
@@ -238,14 +279,15 @@ Si existen alquileres abiertos asociados que impiden la operación:
 
 **Rol:** `admin`
 
-Recibe `multipart/form-data` con:
+Recibe `multipart/form-data` y responde `200` con el objeto traje
+actualizado. Campo:
 
 `file`
 
 Formatos permitidos:
 
-- JPG
-- PNG
+-   JPG
+-   PNG
 
 Tamaño máximo:
 
@@ -255,7 +297,8 @@ Tamaño máximo:
 
 **Acceso:** autenticado.
 
-Retorna la imagen almacenada.
+Retorna HTTP `200` con el contenido binario de la imagen (`image/jpeg` o
+`image/png`), no JSON.
 
 Si no existe:
 
@@ -265,13 +308,13 @@ Si no existe:
 
 **Rol:** `admin`
 
-Elimina la portada asociada al traje.
+Elimina la portada asociada al traje y responde `204` sin cuerpo.
 
 ## 10. Objeto traje
 
 Representación general:
 
-```json
+``` json
 {
   "id": "uuid",
   "name": "Traje de gala clásico",
@@ -299,9 +342,9 @@ Debe cumplirse siempre:
 
 Parámetros:
 
-- `q`
-- `page`
-- `size`
+-   `q`
+-   `page`
+-   `size`
 
 Permite buscar por nombre o número de documento.
 
@@ -309,9 +352,9 @@ Permite buscar por nombre o número de documento.
 
 **Roles:** `admin`, `advisor`
 
-Retorna el detalle del cliente y sus líneas de alquiler activas mediante:
-
-`active_rentals`
+Retorna `id`, `full_name`, `document_number` y `active_rentals`. Este
+último es un número: la cantidad de líneas de alquiler pendientes de
+devolución, no una lista.
 
 ### POST `/customers`
 
@@ -319,7 +362,7 @@ Retorna el detalle del cliente y sus líneas de alquiler activas mediante:
 
 Solicitud:
 
-```json
+``` json
 {
   "full_name": "Nombre del cliente",
   "document_number": "123456789"
@@ -330,7 +373,8 @@ Documento duplicado:
 
 `409 DOCUMENT_TAKEN`
 
-Los clientes no se eliminan.
+Respuesta `201`: `id`, `full_name` y `document_number`. No hay endpoints
+de actualización o eliminación de clientes.
 
 ## 12. Registrar alquiler
 
@@ -340,7 +384,7 @@ Los clientes no se eliminan.
 
 Solicitud:
 
-```json
+``` json
 {
   "customer_id": "uuid",
   "items": [
@@ -351,30 +395,37 @@ Solicitud:
 }
 ```
 
-Cada alquiler contiene entre **1 y 3 líneas**.
+Cada alquiler contiene entre **1 y 3 líneas**, de una unidad cada una.
+Una creación válida responde `201` con el objeto alquiler de la sección
+14.
 
 No se puede repetir el mismo traje dentro del mismo alquiler.
 
 Antes de registrar la operación, el backend debe verificar:
 
-- Que el cliente no tenga alquileres vencidos pendientes.
-- Que el cliente no supere un máximo de 5 trajes sin devolver entre todos sus alquileres.
-- Que cada traje tenga unidades disponibles.
-- Que un mismo traje no aparezca repetido dentro del alquiler.
+-   Que el cliente no tenga alquileres vencidos pendientes.
+-   Que el cliente no supere un máximo de 5 trajes sin devolver entre
+    todos sus alquileres.
+-   Que cada traje tenga unidades disponibles.
+-   Que un mismo traje no aparezca repetido dentro del alquiler.
 
-El registro del alquiler y la modificación de disponibilidad se realizan dentro de una transacción.
+El registro del alquiler y la modificación de disponibilidad se realizan
+dentro de una transacción.
 
-Si una línea no puede registrarse, no debe persistirse parcialmente el alquiler.
+Si una línea no puede registrarse, no debe persistirse parcialmente el
+alquiler.
 
 Posibles errores:
 
-- `409 COSTUME_NOT_AVAILABLE`
-- `409 CUSTOMER_HAS_OVERDUE`
-- `422 CUSTOMER_LIMIT_EXCEEDED`
-- `422 DUPLICATE_COSTUME_IN_RENTAL`
-- `422 VALIDATION_ERROR`
+-   `409 COSTUME_NOT_AVAILABLE`
+-   `409 CUSTOMER_HAS_OVERDUE`
+-   `422 CUSTOMER_LIMIT_EXCEEDED`
+-   `422 DUPLICATE_COSTUME_IN_RENTAL`
+-   `422 VALIDATION_ERROR`
 
-Cuando dos operadores intenten alquilar simultáneamente la última unidad disponible, una operación debe completarse con `201` y la otra debe recibir `409`.
+Cuando dos operadores intenten alquilar simultáneamente la última unidad
+disponible, una operación debe completarse con `201` y la otra debe
+recibir `409`.
 
 ## 13. Consultar alquileres
 
@@ -384,18 +435,18 @@ Cuando dos operadores intenten alquilar simultáneamente la última unidad dispo
 
 Filtros:
 
-- `from`
-- `to`
-- `status`
-- `customer_id`
-- `page`
-- `size`
+-   `from`
+-   `to`
+-   `status`
+-   `customer_id`
+-   `page`
+-   `size`
 
 Los estados disponibles son:
 
-- `open`
-- `overdue`
-- `closed`
+-   `open`
+-   `overdue`
+-   `closed`
 
 El estado se calcula y no se almacena como valor persistente.
 
@@ -409,7 +460,7 @@ Retorna el alquiler, sus líneas y su estado calculado.
 
 Representación general:
 
-```json
+``` json
 {
   "id": "uuid",
   "customer_id": "uuid",
@@ -431,9 +482,9 @@ Representación general:
 
 Cada línea conserva congelados:
 
-- `costume_name`
-- `reference`
-- `category_name`
+-   `costume_name`
+-   `reference`
+-   `category_name`
 
 Estos valores no cambian si posteriormente se modifica el catálogo.
 
@@ -451,14 +502,19 @@ Registra la devolución de una única línea.
 
 La operación:
 
-1. Verifica que la línea no haya sido devuelta.
-2. Registra `returned_at` en UTC.
-3. Incrementa una unidad disponible del traje.
-4. Mantiene `available_units <= total_units`.
+1.  Verifica que la línea no haya sido devuelta.
+2.  Registra `returned_at` en UTC.
+3.  Incrementa una unidad disponible del traje.
+4.  Mantiene `available_units <= total_units`.
 
 Intentar devolver nuevamente una línea ya devuelta produce:
 
 `409 ITEM_ALREADY_RETURNED`
+
+La respuesta `200` contiene la línea actualizada: `id`, `costume_id`,
+`costume_name`, `reference`, `category_name`, `due_at` y `returned_at`.
+No contiene `rental_status`; para conocer el estado actualizado se
+consulta `GET /rentals/{id}`.
 
 Los alquileres y devoluciones no se eliminan.
 
@@ -476,7 +532,10 @@ y:
 
 `due_at < current_time`
 
-La respuesta incluye `days_late`.
+La respuesta `200` es un objeto `items` con una lista de líneas
+vencidas. Cada elemento incluye `rental_id`, `item_id`, `costume_name`,
+`customer_name`, `due_at` y `days_late`. Este último representa el
+número entero de días de retraso, con mínimo de uno.
 
 Los resultados se ordenan comenzando por los de mayor retraso.
 
@@ -488,14 +547,14 @@ Los resultados se ordenan comenzando por los de mayor retraso.
 
 Parámetros:
 
-- `from`
-- `to`
+-   `from`
+-   `to`
 
 El intervalo de fechas es inclusivo.
 
 Respuesta:
 
-```json
+``` json
 {
   "from": "2026-11-01",
   "to": "2026-11-30",
@@ -511,6 +570,8 @@ Respuesta:
 ```
 
 El reporte utiliza la información congelada de las líneas de alquiler.
+Agrupa por `costume_id`, `costume_name` y `category_name`; ordena por
+`times_rented` descendente y por nombre ascendente en caso de empate.
 
 No expone información del cliente ni del asesor.
 
@@ -520,7 +581,7 @@ Si `to` es anterior a `from`:
 
 Cuando no existen alquileres en el intervalo:
 
-```json
+``` json
 {
   "from": "2026-11-01",
   "to": "2026-11-30",
@@ -532,45 +593,121 @@ Cuando no existen alquileres en el intervalo:
 
 Los códigos definidos para la API son:
 
-| Código | Significado |
-|---|---|
-| `INVALID_CREDENTIALS` | Credenciales de autenticación inválidas. |
-| `FORBIDDEN_ROLE` | El rol no permite realizar la operación. |
-| `NOT_FOUND` | El recurso solicitado no existe. |
-| `USERNAME_TAKEN` | El nombre de usuario ya está registrado. |
-| `REFERENCE_TAKEN` | La referencia del traje ya está utilizada. |
-| `DOCUMENT_TAKEN` | El documento del cliente ya está registrado. |
-| `COSTUME_HAS_OPEN_RENTALS` | El traje posee alquileres abiertos que impiden la operación. |
-| `COSTUME_NOT_AVAILABLE` | No existen unidades disponibles. |
-| `CUSTOMER_HAS_OVERDUE` | El cliente posee alquileres vencidos pendientes. |
-| `ITEM_ALREADY_RETURNED` | La línea ya fue devuelta. |
-| `CUSTOMER_LIMIT_EXCEEDED` | El cliente superaría el máximo de cinco trajes sin devolver. |
-| `DUPLICATE_COSTUME_IN_RENTAL` | Un mismo traje aparece repetido dentro del alquiler. |
-| `VALIDATION_ERROR` | Los datos recibidos no cumplen las validaciones. |
-| `INVALID_DATE_RANGE` | El intervalo de fechas no es válido. |
+  -----------------------------------------------------------------------
+  Código                              Significado
+  ----------------------------------- -----------------------------------
+  `INVALID_CREDENTIALS`               Credenciales de autenticación
+                                      inválidas.
+
+  `FORBIDDEN_ROLE`                    El rol no permite realizar la
+                                      operación.
+
+  `NOT_FOUND`                         El recurso solicitado no existe.
+
+  `USERNAME_TAKEN`                    El nombre de usuario ya está
+                                      registrado.
+
+  `REFERENCE_TAKEN`                   La referencia del traje ya está
+                                      utilizada.
+
+  `DOCUMENT_TAKEN`                    El documento del cliente ya está
+                                      registrado.
+
+  `COSTUME_HAS_OPEN_RENTALS`          El traje posee alquileres abiertos
+                                      que impiden la operación.
+
+  `COSTUME_NOT_AVAILABLE`             No existen unidades disponibles.
+
+  `CUSTOMER_HAS_OVERDUE`              El cliente posee alquileres
+                                      vencidos pendientes.
+
+  `ITEM_ALREADY_RETURNED`             La línea ya fue devuelta.
+
+  `CUSTOMER_LIMIT_EXCEEDED`           El cliente superaría el máximo de
+                                      cinco trajes sin devolver.
+
+  `DUPLICATE_COSTUME_IN_RENTAL`       Un mismo traje aparece repetido
+                                      dentro del alquiler.
+
+  `VALIDATION_ERROR`                  Los datos recibidos no cumplen las
+                                      validaciones.
+
+  `INVALID_DATE_RANGE`                El intervalo de fechas no es
+                                      válido.
+
+  `HTTP_ERROR`                        Error HTTP no clasificado por los
+                                      manejadores específicos.
+
+  `INTERNAL_ERROR`                    Error interno del servidor.
+  -----------------------------------------------------------------------
 
 ## 19. Resumen de endpoints
 
-| Método | Endpoint | Acceso | Operación |
-|---|---|---|---|
-| POST | `/auth/login` | Público | Autenticación |
-| GET | `/health` | Público | Estado del servicio |
-| POST | `/users` | `admin` | Crear asesor |
-| GET | `/categories` | Autenticado | Listar categorías |
-| GET | `/costumes` | Autenticado | Buscar trajes |
-| GET | `/costumes/{id}` | Autenticado | Consultar traje |
-| POST | `/costumes` | `admin` | Crear traje |
-| PUT | `/costumes/{id}` | `admin` | Actualizar traje |
-| DELETE | `/costumes/{id}` | `admin` | Baja lógica |
-| PUT | `/costumes/{id}/cover` | `admin` | Registrar portada |
-| GET | `/costumes/{id}/cover` | Autenticado | Consultar portada |
-| DELETE | `/costumes/{id}/cover` | `admin` | Eliminar portada |
-| GET | `/customers` | `admin`, `advisor` | Buscar clientes |
-| GET | `/customers/{id}` | `admin`, `advisor` | Consultar cliente |
-| POST | `/customers` | `admin`, `advisor` | Crear cliente |
-| POST | `/rentals` | `admin`, `advisor` | Registrar alquiler |
-| GET | `/rentals` | `admin`, `advisor` | Listar alquileres |
-| GET | `/rentals/overdue` | `admin`, `advisor` | Consultar vencidos |
-| GET | `/rentals/{id}` | `admin`, `advisor` | Consultar alquiler |
-| POST | `/rentals/{rental_id}/items/{item_id}/return` | `admin`, `advisor` | Registrar devolución |
-| GET | `/reports/most-rented` | `admin` | Reporte de trajes más solicitados |
+  -----------------------------------------------------------------------------------------------------
+  Método            Endpoint                                        Acceso            Operación
+  ----------------- ----------------------------------------------- ----------------- -----------------
+  POST              `/auth/login`                                   Público           Autenticación
+
+  GET               `/health`                                       Público           Estado del
+                                                                                      servicio
+
+  POST              `/users`                                        `admin`           Crear asesor
+
+  GET               `/categories`                                   Autenticado       Listar categorías
+
+  GET               `/costumes`                                     Autenticado       Buscar trajes
+
+  GET               `/costumes/{id}`                                Autenticado       Consultar traje
+
+  POST              `/costumes`                                     `admin`           Crear traje
+
+  PUT               `/costumes/{id}`                                `admin`           Actualizar traje
+
+  DELETE            `/costumes/{id}`                                `admin`           Baja lógica
+
+  PUT               `/costumes/{id}/cover`                          `admin`           Registrar portada
+
+  GET               `/costumes/{id}/cover`                          Autenticado       Consultar portada
+
+  DELETE            `/costumes/{id}/cover`                          `admin`           Eliminar portada
+
+  GET               `/customers`                                    `admin`,          Buscar clientes
+                                                                    `advisor`         
+
+  GET               `/customers/{id}`                               `admin`,          Consultar cliente
+                                                                    `advisor`         
+
+  POST              `/customers`                                    `admin`,          Crear cliente
+                                                                    `advisor`         
+
+  POST              `/rentals`                                      `admin`,          Registrar
+                                                                    `advisor`         alquiler
+
+  GET               `/rentals`                                      `admin`,          Listar alquileres
+                                                                    `advisor`         
+
+  GET               `/rentals/overdue`                              `admin`,          Consultar
+                                                                    `advisor`         vencidos
+
+  GET               `/rentals/{id}`                                 `admin`,          Consultar
+                                                                    `advisor`         alquiler
+
+  POST              `/rentals/{rental_id}/items/{item_id}/return`   `admin`,          Registrar
+                                                                    `advisor`         devolución
+
+  GET               `/reports/most-rented`                          `admin`           Reporte de trajes
+                                                                                      más solicitados
+  -----------------------------------------------------------------------------------------------------
+
+## 20. Fuentes de implementación y verificación
+
+Las 21 rutas anteriores se declaran en
+[api/routes/api.php](../api/routes/api.php). Los controladores se
+encuentran en [api/app/Http/Controllers](../api/app/Http/Controllers/);
+el formato de recursos en
+[Presenters.php](../api/app/Support/Presenters.php) y las respuestas de
+error en [bootstrap/app.php](../api/bootstrap/app.php). Consultar
+[trazabilidad](traceability.md) y [pruebas](testing/README.md). Los
+roles de este contrato reflejan la autorización implementada; las
+diferencias de actor de HU-03 y HU-10 se registran en la matriz, sin
+modificar sus requisitos originales.
