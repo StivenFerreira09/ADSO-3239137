@@ -7,5 +7,5 @@ use App\Domain\Reference;
 use App\Domain\DateRange;
 use App\Domain\OperatorRules;
 final class CostumeNoNegativeTest extends TestCase {
- public function test_business_rule():void {$this->expectException(\InvalidArgumentException::class);CostumeRules::changeTotal(5,1,3);}
+ public function test_rejects_total_below_rented_units():void {$this->expectException(\InvalidArgumentException::class);CostumeRules::changeTotal(5,1,3);}
 }
