@@ -1,14 +1,13 @@
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import './style.css';
-const API = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:8000/api/v1`;
+import {request as apiRequest, login as apiLogin, fetchCover} from './api/client.js';
 const dateToday = () => new Date().toISOString().slice(0,10);
 function CoverImage({id,name,token,version}){
  const [url,setUrl]=useState(null);
  useEffect(()=>{
   let active=true;let objectUrl=null;setUrl(null);
-  fetch(`${API}/costumes/${id}/cover`,{headers:{Authorization:`Bearer ${token}`}})
-  .then(async response=>{if(!response.ok)throw new Error('Sin imagen');return response.blob();})
+  fetchCover(id,token)
   .then(blob=>{if(active){objectUrl=URL.createObjectURL(blob);setUrl(objectUrl);}})
   .catch(()=>{});
   return ()=>{active=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
@@ -26,13 +25,8 @@ function CostumesApp(){
  const [newAdvisor,setNewAdvisor]=useState({username:'',password:'',role:'advisor'});
  const [selectedCustomer,setSelectedCustomer]=useState('');const [selectedCostumes,setSelectedCostumes]=useState([]);
  const [dates,setDates]=useState({from:dateToday(),to:dateToday()});
- async function request(path,{method='GET',data,form}={}){
-   const headers={};if(token)headers.Authorization=`Bearer ${token}`;
-   if(data)headers['Content-Type']='application/json';
-   const res=await fetch(`${API}${path}`,{method,headers,body:data?JSON.stringify(data):(form||undefined)});
-   if(res.status===204)return null;
-   const payload=await res.json().catch(()=>({message:'Respuesta no válida del servidor.'}));
-   if(!res.ok)throw new Error(payload.message||'Ocurrió un problema.');return payload;
+ function request(path,options={}){
+   return apiRequest(path,{...options,token});
  }
  async function load(){if(!token)return;setBusy(true);try{
    const [cats,cs,ms,rs,os]=await Promise.all([request('/categories'),request('/costumes?size=50'),request('/customers?size=50'),request('/rentals?size=50'),request('/rentals/overdue')]);
@@ -41,7 +35,7 @@ function CostumesApp(){
  useEffect(()=>{if(token)load();},[token]);
  async function perform(task,success='Operación realizada correctamente.'){setBusy(true);setNotice('');try{await task();setNotice(success);await load();}catch(e){setNotice(e.message);}finally{setBusy(false);}}
  async function authenticate(e){e.preventDefault();setBusy(true);try{
-   const data=await fetch(`${API}/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(login)}).then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.message);return j;});
+   const data=await apiLogin(login);
    setRole(data.role);setToken(data.access_token);setLogin({username:'',password:''});setNotice('Sesión iniciada.');
  }catch(e){setNotice(e.message);}finally{setBusy(false);}}
  const submit = (handler)=>(e)=>{e.preventDefault();handler();};
