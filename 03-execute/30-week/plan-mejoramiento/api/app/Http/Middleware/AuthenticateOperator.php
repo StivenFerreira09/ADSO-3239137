@@ -1,17 +1,25 @@
 <?php
+
 namespace App\Http\Middleware;
-use App\Exceptions\ApiException;
-use App\Support\JwtToken;
-use Illuminate\Support\Facades\DB;
+
+use App\Application\AuthUseCase;
 use Closure;
-final class AuthenticateOperator {
-    public function handle($request,Closure $next) {
-        $token=$request->bearerToken();
-        if (!$token) throw new ApiException('INVALID_CREDENTIALS','Debe iniciar sesión.',401);
-        $data=JwtToken::verify($token);
-        $operator=DB::table('operators')->where('id',$data['sub'])->first();
-        if (!$operator || $operator->role!==$data['role']) throw new ApiException('INVALID_CREDENTIALS','Token inválido o vencido.',401);
-        $request->attributes->set('operator',$operator);
+
+final class AuthenticateOperator
+{
+    public function __construct(private AuthUseCase $auth) {}
+
+    public function handle($request, Closure $next)
+    {
+        $operator = $this->auth->authenticate(
+            $request->bearerToken()
+        );
+
+        $request->attributes->set(
+            'operator',
+            (object) $operator
+        );
+
         return $next($request);
     }
 }
