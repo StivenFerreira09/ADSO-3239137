@@ -30,7 +30,7 @@ class ApiClient:
             try:
                 body = json.loads(raw)
             except ValueError:
-                body = {'message': 'Error sin cuerpo JSON.'}
+                body = {'message': 'Error without a JSON body.'}
             return error.code, body
 
     def login(self, username, password):
@@ -41,6 +41,6 @@ class ApiClient:
         )
         if status != 200:
             raise RuntimeError(
-                f'No se pudo iniciar sesión: {status} {body.get("message")}'
+                f'Login failed: {status} {body.get("message")}'
             )
         self.token = body['access_token']
