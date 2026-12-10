@@ -21,11 +21,13 @@ Los documentos se encuentran organizados de acuerdo con su propósito:
 
 | Documento | Descripción |
 |---|---|
+| [constitution.md](constitution.md) | Principios obligatorios, reglas de negocio, arquitectura, seguridad y convenciones del proyecto. |
 | [spec.md](spec.md) | Especificación funcional, historias de usuario y requisitos del sistema. |
 | [data-model.md](data-model.md) | Modelo de datos, entidades, relaciones y restricciones de la base de datos. |
 | [tasks.md](tasks.md) | Relación de las tareas de implementación y sus verificaciones. |
 | [traceability.md](traceability.md) | Matriz que relaciona requisitos, tareas, implementación y pruebas. |
 | [architecture.md](architecture.md) | Organización de los componentes y estructura arquitectónica del sistema. |
+| [architecture-overview.md](architecture-overview.md) | Visión panorámica del sistema y diagramas de sus componentes. |
 | [api-contract.md](api-contract.md) | Endpoints, métodos HTTP, parámetros, respuestas y códigos de error. |
 | [plan.md](plan.md) | Plan de mejoramiento y actividades relacionadas con el desarrollo. |
 | [testing/README.md](testing/README.md) | Registro de pruebas ejecutadas y evidencias obtenidas. |
@@ -66,3 +68,13 @@ Además de los documentos de esta carpeta, el repositorio contiene información 
 ## 6. Mantenimiento
 
 Cuando se modifique una funcionalidad, una ruta de la API, el modelo de datos o la infraestructura, se debe revisar el documento relacionado y actualizarlo para conservar la coherencia entre el código y la documentación.
+
+## 7. Actualización del plan de mejoramiento
+
+El proyecto incorpora mejoras en las convenciones de idioma, la organización modular del frontend, la separación de responsabilidades del backend y los mecanismos de verificación.
+
+La constitución establece los principios que orientan estas modificaciones.
+
+Las evidencias originales se conservan como antecedentes de ejecución. Las comprobaciones posteriores a la reorganización del código permanecen pendientes hasta disponer de resultados reales.
+
+Consultar la matriz de trazabilidad para identificar las mejoras y su estado de verificación.

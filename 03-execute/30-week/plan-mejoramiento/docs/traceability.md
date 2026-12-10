@@ -10,16 +10,16 @@ Todos los endpoints se expresan respecto de `/api/v1`. Las clases de implementac
 
 | Historia | Tareas | Endpoint(s) | Implementación | Verificación disponible |
 |---|---|---|---|---|
-| HU-01 Autenticarse | T03 | `POST /auth/login` | `AuthController`, `JwtToken`, `AuthenticateOperator` | CP-05, CP-14; `AuthInvalidTest`, `AuthRequiredTest` |
-| HU-02 Registrar asesores | T04 | `POST /users` | `OperatorController`, `OperatorRules` | CP-14 (creación y acceso de asesor); `OperatorRulesTest` (reglas de dominio) |
-| HU-03 Gestionar trajes | T05, T06, T13 | `GET /categories`, `GET/POST /costumes`, `GET/PUT/DELETE /costumes/{id}`; `GET/PUT/DELETE /costumes/{id}/cover` | `CostumeController`, `CostumeRules`, `Reference` | CP-06, CP-14; `CategoryTest`, `CostumeCreateTest`, `CostumeDuplicateTest`, `CostumeUpdateTest`, `CostumeDeleteTest`, `RoleForbiddenTest` (portadas sin prueba específica registrada) |
-| HU-04 Buscar trajes | T07 | `GET /costumes` | `CostumeController::index`, `JsonData` | CP-06, CP-15; `CostumeSearchTest`, `PaginateLimitTest` |
-| HU-05 Gestionar clientes | T08 | `GET/POST /customers`, `GET /customers/{id}` | `CustomerController` | CP-07; `CustomerCreateTest`, `CustomerDuplicateTest` (registro/duplicados) |
+| HU-01 Autenticarse | T03 | `POST /auth/login` | `AuthController`, `AuthUseCase`, `OperatorPort`, `DatabaseOperatorAdapter`, `JwtToken`, `AuthenticateOperator` | CP-05, CP-14; `AuthInvalidTest`, `AuthRequiredTest` |
+| HU-02 Registrar asesores | T04 | `POST /users` | `OperatorController`, `OperatorUseCase`, `OperatorPort`, `DatabaseOperatorAdapter`, `OperatorRules` | CP-14 (creación y acceso de asesor); `OperatorRulesTest` (reglas de dominio) |
+| HU-03 Gestionar trajes | T05, T06, T13 | `GET /categories`, `GET/POST /costumes`, `GET/PUT/DELETE /costumes/{id}`; `GET/PUT/DELETE /costumes/{id}/cover` | `CostumeController`, `CostumeUseCase`, `CostumePort`, `DatabaseCostumeAdapter`, `CostumeRules`, `Reference` | CP-06, CP-14; `CategoryTest`, `CostumeCreateTest`, `CostumeDuplicateTest`, `CostumeUpdateTest`, `CostumeDeleteTest`, `RoleForbiddenTest` (portadas sin prueba específica registrada) |
+| HU-04 Buscar trajes | T07 | `GET /costumes` | `CostumeController::index`, `CostumeUseCase`, `DatabaseCostumeAdapter`, `JsonData` | CP-06, CP-15; `CostumeSearchTest`, `PaginateLimitTest` |
+| HU-05 Gestionar clientes | T08 | `GET/POST /customers`, `GET /customers/{id}` | `CustomerController`, `CustomerUseCase`, `CustomerPort`, `DatabaseCustomerAdapter` | CP-07; `CustomerCreateTest`, `CustomerDuplicateTest` (registro/duplicados) |
 | HU-06 Registrar alquiler | T09–T15 | `POST /rentals` | `RentalController`, `RentalUseCase`, `DatabaseRentalAdapter` | CP-08, CP-10, CP-11; `RentalCreateTest`, `RentalDuplicateLineTest`, `RentalLimitTest`, `RentalDeadlineTest`, `RentalNotAvailableTest`, `RentalOverdueTest` |
 | HU-07 Registrar devolución | T16 | `POST /rentals/{rental_id}/items/{item_id}/return` | `ReturnUseCase`, `DatabaseRentalAdapter::returnItem` | CP-09; `RentalReturnTest` |
 | HU-08 Consultar y listar alquileres | T15, T17 | `GET /rentals`, `GET /rentals/{id}` | `RentalController`, `Presenters`, `RentalRules::status` | CP-09 (detalle tras devolución); `RentalStatusTest`; `ReportSnapshotTest` (historial en reporte) |
 | HU-09 Ver vencidos | T11, T12, T18 | `GET /rentals/overdue` | `RentalController::overdue`, `DatabaseRentalAdapter::create` | CP-10; `RentalOverdueTest` |
-| HU-10 Reporte de trajes más solicitados | T15, T19 | `GET /reports/most-rented` | `ReportController`, `DateRange` | CP-12; `ReportRangeTest`, `ReportSnapshotTest`, `DateRangeTest` |
+| HU-10 Reporte de trajes más solicitados | T15, T19 | `GET /reports/most-rented` | `ReportController`, `ReportUseCase`, `ReportPort`, `DatabaseReportAdapter`, `DateRange` | CP-12; `ReportRangeTest`, `ReportSnapshotTest`, `DateRangeTest` |
 
 ## 3. Reglas de negocio
 
@@ -59,10 +59,47 @@ Todos los endpoints se expresan respecto de `/api/v1`. Las clases de implementac
 
 - HU-03 y HU-10 emplean el actor «asesor» en su redacción original. El contrato HTTP, el ADR-004 y el backend asignan la creación, modificación, baja de trajes y el reporte exclusivamente a `admin`. El rol `advisor` puede consultar el catálogo. Esta diferencia requiere contrastarse con la especificación de referencia antes de declarar que ambos criterios de rol se cumplen. No se alteran las historias originales ni los permisos por medio de esta matriz.
 - HU-05 exige registrar y consultar clientes. Las rutas actuales no ofrecen actualización ni eliminación; no se incorpora una operación nueva para resolver una imprecisión documental de T08.
-- La suite automatizada tiene 30 archivos de pruebas (22 Feature y 8 Unit), sin contar la clase base `TestCase.php`. La prueba HTTP de concurrencia y el benchmark se ejecutan por separado. No hay una prueba específica de cada endpoint o de toda la interfaz en las evidencias disponibles; no se atribuyen comprobaciones no realizadas.
+- La suite automatizada original tenía 30 archivos de pruebas (22 Feature y 8 Unit), sin contar la clase base `TestCase.php`. La prueba HTTP de concurrencia y el benchmark se ejecutan por separado. No hay una prueba específica de cada endpoint o de toda la interfaz en las evidencias disponibles; no se atribuyen comprobaciones no realizadas.
 - Las devoluciones se conservan en las líneas mediante `returned_at` y el estado del alquiler se calcula. No se declara una tabla independiente de devoluciones.
 - Las evidencias históricas respaldan los resultados indicados; no representan una nueva ejecución posterior a la actualización documental.
 
 ## 7. Navegación
 
 [Inicio de documentación](README.md) · [Tareas](tasks.md) · [Pruebas y evidencias](testing/README.md) · [Contrato HTTP](api-contract.md).
+
+## Actualización del plan de mejoramiento
+
+La siguiente matriz complementa las referencias originales y relaciona las modificaciones incorporadas con los requisitos existentes.
+
+| Requisito o principio | Tareas relacionadas | Implementación actualizada | Verificación posterior |
+|---|---|---|---|
+| Convenciones de idioma | T20, T23 | `constitution.md`, `JwtToken.php`, herramientas Python | Revisión de código; ejecución funcional pendiente |
+| RNF-04: errores y mensajes en español | T03, T20, T23 | `api/lang/es/validation.php`, `SpanishValidationTest.php` | Cinco métodos de prueba incorporados; ejecución pendiente |
+| HU-01: autenticación | T03 | `AuthUseCase`, `OperatorPort`, `DatabaseOperatorAdapter`, `useAuth.js` | Nueva ejecución de pruebas de autenticación pendiente |
+| HU-02: registro de asesores | T04 | `OperatorUseCase`, `OperatorPort`, `DatabaseOperatorAdapter` | Nueva ejecución de pruebas de autorización pendiente |
+| HU-03 y HU-04: catálogo y búsqueda | T05, T06, T07, T13 | `CostumeUseCase`, `CostumePort`, `DatabaseCostumeAdapter` | Pruebas funcionales pendientes de nueva ejecución |
+| HU-05: clientes | T08 | `CustomerUseCase`, `CustomerPort`, `DatabaseCustomerAdapter` | Pruebas funcionales pendientes de nueva ejecución |
+| HU-06 a HU-09: alquileres, devoluciones y vencimientos | T09 a T18 | `RentalUseCase`, `ReturnUseCase`, `RentalPort`, `DatabaseRentalAdapter`, `RentalClock` | `RentalClockTest.php` y pruebas existentes; ejecución pendiente |
+| HU-10: reportes | T15, T19 | `ReportUseCase`, `ReportPort`, `DatabaseReportAdapter` | Nueva ejecución de pruebas de reportes pendiente |
+| RN-02: plazo de cuatro días | T11 | `RentalClock`, `RentalRules`, `DatabaseRentalAdapter` | Verificación del reloj y plazo pendiente |
+| RN-03: bloqueo por vencimientos | T12, T18 | `RentalClock`, `DatabaseRentalAdapter`, `RentalController` | Verificación funcional pendiente |
+| Modularización del frontend | T20 | `app/src/pages/`, `api/client.js`, `auth/useAuth.js`, `main.jsx` | Compilación y verificación funcional pendientes |
+| Sembrado mediante API | T22 | `tool/seed.py`, `RentalClock`, `config/rental.php`, Docker Compose | Verificar 40 trajes, 10 clientes y 15 alquileres, incluidos 3 vencidos |
+| Pruebas automatizadas | T23 | Métodos descriptivos en inglés y nuevas pruebas de idioma y reloj | Nueva ejecución completa pendiente |
+| RNF-01: rendimiento | T07, T23 | `tool/benchmark.py` | Repetir medición con 5.000 trajes |
+| RNF-02: concurrencia | T14, T23 | `tool/check_concurrency.py`, transacciones y bloqueos | Repetir comprobación HTTP 201/409 |
+| RNF-05: contenedores | T01, T22 | `infra/docker-compose.yml` | Verificar construcción e inicio de la versión actualizada |
+
+### Alcance de las evidencias
+
+Las evidencias CP-01 a CP-15 corresponden a la versión anterior del sistema.
+
+La suite actualizada incorpora 30 métodos originales, cinco métodos de validación en español y dos métodos del reloj configurable: 37 métodos previstos en total.
+
+Esta cantidad corresponde a la estructura del código, no a un resultado de ejecución.
+
+La incorporación de pruebas automatizadas del frontend queda aplazada. La verificación integral posterior a las modificaciones también permanece pendiente por limitaciones del entorno local de ejecución.
+
+Las discrepancias de roles identificadas en HU-03 y HU-10 deben contrastarse con la especificación de referencia antes de declarar conformidad completa.
+
+No se atribuye aprobación a requisitos que carezcan de evidencia actualizada.

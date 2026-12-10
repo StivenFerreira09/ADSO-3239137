@@ -68,7 +68,7 @@ La API centraliza la autenticación, las validaciones, las reglas de negocio y e
 
 El backend utiliza una separación de responsabilidades basada en reglas de dominio, casos de uso, puertos y adaptadores.
 
-La separación mediante puertos y adaptadores se encuentra implementada principalmente en los procesos de alquiler y devolución.
+La organización actualizada incorpora puertos y adaptadores en los módulos de catálogo, clientes, operadores, alquileres, devoluciones y reportes.
 
 ```mermaid
 flowchart TB
@@ -118,9 +118,9 @@ El contrato `RentalPort` permite que los casos de uso dependan de una abstracci�
 
 `AppServiceProvider` vincula dicho contrato con `DatabaseRentalAdapter` mediante el contenedor de servicios de Laravel.
 
-Los módulos de catálogo, clientes, operadores y reportes todavía utilizan consultas directas mediante el Query Builder de Laravel desde sus controladores.
+Los módulos de catálogo, clientes, operadores y reportes incorporan casos de uso, contratos de persistencia y adaptadores independientes.
 
-La extensión de los principios de separación de responsabilidades a estos módulos constituye una actividad de mejoramiento arquitectónico.
+La integración funcional de esta reorganización requiere una nueva ejecución de las pruebas.
 
 ## 6. Flujo principal de alquiler
 
@@ -311,10 +311,10 @@ Las verificaciones pendientes no deben presentarse como resultados satisfactorio
 | Puertos y adaptadores para alquileres y devoluciones | Implementados. |
 | Transacciones y bloqueos de registros | Implementados. |
 | Conservación de información histórica | Implementada. |
-| Modularización del frontend | Pendiente de fortalecimiento. |
-| Puertos y adaptadores para los demás módulos | Pendiente de fortalecimiento. |
-| Pruebas automatizadas del frontend | Pendientes de incorporación. |
-| Generación inmediata de tres alquileres vencidos mediante la API | Pendiente de mejoramiento. |
+| Modularización del frontend | Cambios incorporados; compilación pendiente. |
+| Puertos y adaptadores para los demás módulos | Cambios incorporados; integración pendiente. |
+| Pruebas automatizadas del frontend | Incorporación aplazada. |
+| Generación inmediata de tres alquileres vencidos mediante la API | Cambios incorporados; ejecución pendiente. |
 | Verificación de rendimiento con 5.000 trajes | Sujeta a evidencia de ejecución. |
 
 Este estado describe la implementación identificada mediante revisión del código. Los resultados de las verificaciones funcionales se registran por separado.

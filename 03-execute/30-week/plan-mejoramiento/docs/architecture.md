@@ -94,47 +94,33 @@ consumen `/api/v1`. La página pública no necesita acceder a PostgreSQL.
 
 ## 4. Organización interna del backend
 
-  --------------------------------------------------------------------------------
-  Ruta relativa a `api/app/`                   Responsabilidad
-  -------------------------------------------- -----------------------------------
-  `Http/Controllers/`                          Recibir solicitudes, validar datos,
-                                               autorizar roles y devolver
-                                               respuestas
+La arquitectura separa las responsabilidades mediante controladores, casos de uso, reglas de dominio, puertos y adaptadores.
 
-  `Http/Middleware/AuthenticateOperator.php`   Verificar JWT y operador existente
-                                               con el rol correspondiente
+| Componente | Responsabilidad |
+|---|---|
+| `Http/Controllers/` | Solicitudes HTTP, validaciones, permisos y respuestas. |
+| `Http/Middleware/` | Protección de rutas y autenticación de operadores. |
+| `Application/` | Coordinación de casos de uso. |
+| `Domain/` | Reglas de negocio independientes de infraestructura. |
+| `Ports/` | Contratos de persistencia. |
+| `Adapters/` | Implementaciones de acceso a PostgreSQL y almacenamiento. |
+| `Providers/` | Composición e inyección de dependencias. |
+| `Support/` | JWT, reloj configurable, paginación y representación de recursos. |
+| `Exceptions/` | Manejo estructurado de errores. |
 
-  `Application/`                               Casos de uso `RentalUseCase` y
-                                               `ReturnUseCase`
+### Puertos y adaptadores por módulo
 
-  `Domain/`                                    Reglas de alquiler, disponibilidad,
-                                               referencia, operador y rango de
-                                               fechas
+| Módulo | Caso de uso | Puerto | Adaptador |
+|---|---|---|---|
+| Trajes | `CostumeUseCase` | `CostumePort` | `DatabaseCostumeAdapter` |
+| Clientes | `CustomerUseCase` | `CustomerPort` | `DatabaseCustomerAdapter` |
+| Operadores | `OperatorUseCase`, `AuthUseCase` | `OperatorPort` | `DatabaseOperatorAdapter` |
+| Alquileres y devoluciones | `RentalUseCase`, `ReturnUseCase` | `RentalPort` | `DatabaseRentalAdapter` |
+| Reportes | `ReportUseCase` | `ReportPort` | `DatabaseReportAdapter` |
 
-  `Ports/RentalPort.php`                       Contrato de persistencia para
-                                               alquiler y devolución
+Las vinculaciones se centralizan en `AppServiceProvider.php`. Esta organización fortalece la separación de responsabilidades y la inversión de dependencias. Su cumplimiento integral debe comprobarse mediante revisión y pruebas.
 
-  `Adapters/DatabaseRentalAdapter.php`         Implementación de transacciones,
-                                               bloqueos y almacenamiento de
-                                               alquileres/devoluciones
-
-  `Providers/AppServiceProvider.php`           Vinculación del puerto con el
-                                               adaptador
-
-  `Support/`                                   JWT, paginación, fechas UTC y
-                                               representación de recursos
-
-  `Exceptions/ApiException.php`                Excepciones de negocio con código,
-                                               mensaje y estado HTTP
-  --------------------------------------------------------------------------------
-
-Las rutas se declaran en [api/routes/api.php](../api/routes/api.php); el
-formato general de excepciones se configura en
-[bootstrap/app.php](../api/bootstrap/app.php). La separación por puerto
-y adaptador está aplicada a alquileres y devoluciones. Los controladores
-de catálogo, usuarios, clientes y reportes también consultan
-directamente mediante el Query Builder de Laravel; no se afirma que
-todos los módulos utilicen puertos.
+Las rutas se declaran en `api/routes/api.php` y el manejo de excepciones en `api/bootstrap/app.php`.
 
 ## 5. Flujo de registro de alquiler
 
@@ -265,3 +251,41 @@ Las pruebas automatizadas viven en `api/tests/Unit` y
 resultados](testing/README.md), [tareas](tasks.md) y
 [trazabilidad](traceability.md). Identificadores técnicos en inglés,
 mensajes para el usuario en español y fechas en UTC.
+
+## 10. Arquitectura del frontend
+
+La aplicación React organiza sus responsabilidades en módulos independientes.
+
+| Archivo o carpeta | Responsabilidad |
+|---|---|
+| `app/src/main.jsx` | Coordinación de páginas, navegación y estados. |
+| `app/src/api/client.js` | Solicitudes HTTP, autenticación remota y descarga de imágenes. |
+| `app/src/auth/useAuth.js` | Administración de la sesión, token y rol. |
+| `app/src/pages/LoginPage.jsx` | Inicio de sesión. |
+| `app/src/pages/CostumesPage.jsx` | Gestión del catálogo. |
+| `app/src/pages/CustomersPage.jsx` | Gestión de clientes. |
+| `app/src/pages/RentalsPage.jsx` | Alquileres y devoluciones. |
+| `app/src/pages/OverduePage.jsx` | Consulta de vencimientos. |
+| `app/src/pages/ReportsPage.jsx` | Reportes. |
+| `app/src/pages/OperatorsPage.jsx` | Registro de asesores. |
+| `app/src/style.css` | Presentación visual. |
+
+## 11. Reloj configurable
+
+`RentalClock` centraliza la fecha utilizada por las operaciones de alquiler.
+
+Su configuración se administra mediante `RENTAL_CLOCK_OFFSET_DAYS`, con valor predeterminado de cero.
+
+El desplazamiento temporal está restringido a los entornos local y testing. En producción se utiliza la fecha real del sistema.
+
+La herramienta de sembrado utiliza este mecanismo para reproducir vencimientos sin modificar directamente la base de datos.
+
+El plazo de cuatro días, la zona UTC y la vigencia de los JWT se conservan como requisitos del sistema.
+
+## 12. Estado de verificación
+
+La descripción arquitectónica corresponde a las modificaciones incorporadas durante el plan de mejoramiento.
+
+La compilación del frontend, las pruebas de integración, la concurrencia, el rendimiento y el sembrado actualizado requieren una nueva ejecución para confirmar su funcionamiento.
+
+Consultar [architecture-overview.md](architecture-overview.md) y [traceability.md](traceability.md).

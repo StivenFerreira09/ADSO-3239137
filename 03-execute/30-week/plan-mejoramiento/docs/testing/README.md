@@ -1,5 +1,7 @@
 # Evidencias de pruebas
 
+> **Alcance de las evidencias:** las comprobaciones CP-01 a CP-15 corresponden a la versión anterior del proyecto. No representan una ejecución posterior al plan de mejoramiento.
+
 ## Descripción
 
 Esta carpeta reúne las evidencias obtenidas durante la validación funcional y técnica de Costumes.
@@ -293,7 +295,7 @@ docker compose up --build -d
 docker compose exec api vendor/bin/phpunit
 ```
 
-La suite contiene 22 archivos de pruebas Feature y 8 Unit (30 archivos de pruebas, sin contar `TestCase.php`). Utiliza `RefreshDatabase`: no ejecutarla sobre una base con datos que deban conservarse. La prueba HTTP de concurrencia y la medición del catálogo se realizan por separado con los scripts de [tool](../../tool/README.md); no forman parte de las 30 pruebas de PHPUnit. El benchmark requiere preparar 5.000 trajes reales previamente; el script no los crea. CP-10 utiliza una fecha ajustada únicamente en un entorno de prueba para reproducir el vencimiento, no un endpoint de modificación de fechas.
+La suite original contenía 22 archivos de pruebas Feature y 8 Unit (30 archivos de pruebas, sin contar `TestCase.php`). Utiliza `RefreshDatabase`: no ejecutarla sobre una base con datos que deban conservarse. La prueba HTTP de concurrencia y la medición del catálogo se realizan por separado con los scripts de [tool](../../tool/README.md); no forman parte de las 30 pruebas de PHPUnit. El benchmark requiere preparar 5.000 trajes reales previamente; el script no los crea. CP-10 utiliza una fecha ajustada únicamente en un entorno de prueba para reproducir el vencimiento, no un endpoint de modificación de fechas.
 
 Los resultados de este documento corresponden a las evidencias históricas registradas. Las modificaciones de documentación no constituyen una nueva ejecución de las pruebas ni amplían por sí solas su cobertura. La relación entre requisitos, implementación y verificaciones se encuentra en [traceability.md](../traceability.md).
 
@@ -308,3 +310,38 @@ Resultado: 100% de las comprobaciones aprobadas
 ```
 
 Las evidencias confirman el funcionamiento de la infraestructura, API, autenticación, catálogo, clientes, alquileres, devoluciones, vencimientos, concurrencia, reportes, página pública, control de acceso y rendimiento del catálogo.
+
+## Verificaciones posteriores al plan de mejoramiento
+
+Se conservan las 15 comprobaciones históricas y sus respectivas capturas.
+
+La suite actualizada contempla:
+
+| Tipo de prueba | Métodos previstos |
+|---|---:|
+| Pruebas originales Feature | 22 |
+| Pruebas originales Unit | 8 |
+| Validaciones en español | 5 |
+| Reloj configurable | 2 |
+| Total | 37 |
+
+El total indicado corresponde a los métodos incorporados en el código y no a pruebas ejecutadas o aprobadas.
+
+| Verificación | Estado |
+|---|---|
+| Ejecución completa de PHPUnit | Pendiente |
+| Validaciones de Laravel en español | Pendiente de ejecución |
+| Reloj configurable | Pendiente de ejecución |
+| Integración de puertos y adaptadores | Pendiente de ejecución |
+| Compilación y funcionamiento del frontend modularizado | Pendiente |
+| Pruebas automatizadas del frontend | Aplazadas |
+| Sembrado de 40 trajes, 10 clientes y 15 alquileres | Pendiente de nueva ejecución |
+| Generación de tres alquileres vencidos | Pendiente de verificación |
+| Concurrencia de la última unidad | Pendiente de nueva ejecución |
+| Rendimiento con 5.000 trajes | Pendiente de nueva medición |
+
+La ejecución posterior a las modificaciones no se ha completado debido a las limitaciones del entorno local.
+
+Las nuevas evidencias deberán incorporarse cuando se disponga de un entorno compatible con Docker o de una alternativa equivalente.
+
+No se registran porcentajes de aprobación ni resultados nuevos sin una ejecución que los respalde.
