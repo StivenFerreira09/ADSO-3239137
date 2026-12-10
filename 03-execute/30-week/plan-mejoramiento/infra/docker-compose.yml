@@ -33,6 +33,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      RENTAL_CLOCK_OFFSET_DAYS: "${RENTAL_CLOCK_OFFSET_DAYS:-0}"
       TZ: UTC
     ports: ['8000:8000']
     volumes:

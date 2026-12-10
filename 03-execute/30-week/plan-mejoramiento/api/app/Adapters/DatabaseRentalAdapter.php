@@ -8,7 +8,7 @@ use App\Support\Presenters;
 use App\Support\JsonData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Carbon\CarbonImmutable;
+use App\Support\RentalClock;
 
 final class DatabaseRentalAdapter implements RentalPort {
     public function create(string $customerId,string $operatorId,array $costumeIds):array {
@@ -16,7 +16,7 @@ final class DatabaseRentalAdapter implements RentalPort {
             $customer=DB::table('customers')->where('id',$customerId)->lockForUpdate()->first();
             if(!$customer)throw new ApiException('NOT_FOUND','Cliente no encontrado.',404);
 
-            $now=CarbonImmutable::now('UTC');
+            $now=RentalClock::now();
 
             $open=DB::table('rental_items')
                 ->join('rentals','rentals.id','=','rental_items.rental_id')
@@ -153,7 +153,7 @@ final class DatabaseRentalAdapter implements RentalPort {
                     422
                 );
 
-            $now=CarbonImmutable::now('UTC');
+            $now=RentalClock::now();
 
             DB::table('rental_items')
                 ->where('id',$itemId)
