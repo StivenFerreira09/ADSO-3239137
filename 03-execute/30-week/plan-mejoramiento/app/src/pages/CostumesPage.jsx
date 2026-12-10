@@ -8,6 +8,7 @@ function CoverImage({id,name,token,version}){
   fetchCover(id,token)
   .then(blob=>{if(active){objectUrl=URL.createObjectURL(blob);setUrl(objectUrl);}})
   .catch(()=>{});
+  // Revoke the object URL during cleanup to release browser resources.
   return ()=>{active=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
  },[id,token,version]);
  return url?<img src={url} alt={name}/>:null;

@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {login as apiLogin} from '../api/client.js';
 
 export function useAuth({setBusy, setNotice}) {
+    // Keep authentication state in memory for the current session.
     const [token, setToken] = useState('');
     const [role, setRole] = useState('');
     const [login, setLogin] = useState({
@@ -18,6 +19,7 @@ export function useAuth({setBusy, setNotice}) {
 
             setRole(data.role);
             setToken(data.access_token);
+            // Clear submitted credentials after successful authentication.
             setLogin({username: '', password: ''});
             setNotice('Sesión iniciada.');
         } catch (error) {

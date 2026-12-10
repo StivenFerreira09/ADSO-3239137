@@ -1,8 +1,10 @@
 const API = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:8000/api/v1`;
 
+// Centralize HTTP requests and preserve user-facing API messages.
 export async function request(path, {method = 'GET', data, form, token} = {}) {
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
+    // Let the browser set the multipart boundary for file uploads.
     if (data) headers['Content-Type'] = 'application/json';
 
     const response = await fetch(`${API}${path}`, {

@@ -22,14 +22,17 @@ function CostumesApp(){
  const [newAdvisor,setNewAdvisor]=useState({username:'',password:'',role:'advisor'});
  const [selectedCustomer,setSelectedCustomer]=useState('');const [selectedCostumes,setSelectedCostumes]=useState([]);
  const [dates,setDates]=useState({from:dateToday(),to:dateToday()});
+ // Attach the current session token to protected API requests.
  function request(path,options={}){
    return apiRequest(path,{...options,token});
  }
  async function load(){if(!token)return;setBusy(true);try{
+   // Load independent resources concurrently to reduce waiting time.
    const [cats,cs,ms,rs,os]=await Promise.all([request('/categories'),request('/costumes?size=50'),request('/customers?size=50'),request('/rentals?size=50'),request('/rentals/overdue')]);
    setCategories(cats);setCostumes(cs.items);setCustomers(ms.items);setRentals(rs.items);setOverdue(os.items);
  }catch(e){setNotice(e.message);}finally{setBusy(false);}}
  useEffect(()=>{if(token)load();},[token]);
+ // Refresh application data after a successful operation.
  async function perform(task,success='Operación realizada correctamente.'){setBusy(true);setNotice('');try{await task();setNotice(success);await load();}catch(e){setNotice(e.message);}finally{setBusy(false);}}
  const submit = (handler)=>(e)=>{e.preventDefault();handler();};
  if(!token)return <LoginPage authenticate={authenticate} login={login} setLogin={setLogin} busy={busy} notice={notice}/>;
