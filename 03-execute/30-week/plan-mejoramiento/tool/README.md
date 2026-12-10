@@ -79,7 +79,7 @@ También verifica que el sistema tenga las cinco categorías definidas para el c
 
 La herramienta presupone un entorno de demostración vacío y no es idempotente. Para repetir la carga desde cero durante el desarrollo, se debe restaurar cuidadosamente una base de datos vacía.
 
-Las líneas vencidas no se generan modificando fechas mediante la API, ya que el contrato establece un plazo de cuatro días para los alquileres.
+El sembrador utiliza el reloj configurable del entorno local para registrar tres alquileres con una fecha anterior de seis días. Después restaura el reloj real y registra los doce alquileres restantes. Todas las operaciones se realizan mediante la API y respetan el plazo de cuatro días.
 
 ## Prueba de concurrencia
 
@@ -119,3 +119,41 @@ Según la herramienta ejecutada, se obtiene:
 Las contraseñas y secretos no deben escribirse directamente en los archivos de esta carpeta ni publicarse en el repositorio.
 
 Cuando la contraseña del administrador no se proporciona mediante una variable de entorno, las herramientas la solicitan durante la ejecución sin almacenarla en los archivos del proyecto.
+
+## Sembrado de alquileres vencidos
+
+El sembrador requiere Docker Compose, Python 3 y un entorno local de demostración vacío, con la configuración de `infra/.env` preparada.
+
+Antes de ejecutar el sembrador, se deben construir e iniciar los servicios actualizados desde `infra/`:
+
+```bash
+docker compose up --build -d
+```
+
+Desde la raíz del plan de mejoramiento:
+
+```bash
+python3 tool/seed.py
+```
+
+Durante el sembrado se recrea temporalmente el contenedor de la API para configurar el reloj. No deben realizarse otras operaciones simultáneamente.
+
+La herramienta verifica los siguientes resultados:
+
+- 5 categorías.
+- 40 trajes.
+- 10 clientes.
+- 15 alquileres en total.
+- 12 alquileres vigentes.
+- 3 alquileres vencidos.
+- Plazo de alquiler de cuatro días.
+
+El reloj debe permanecer configurado en cero durante la operación habitual.
+
+Si la restauración automática del reloj falla, desde `infra/` se debe ejecutar:
+
+```bash
+RENTAL_CLOCK_OFFSET_DAYS=0 docker compose up -d --no-deps --force-recreate api
+```
+
+El sembrador no elimina registros existentes ni ejecuta instrucciones SQL. Si la carga falla parcialmente, se deben revisar los datos antes de volver a ejecutarlo.
