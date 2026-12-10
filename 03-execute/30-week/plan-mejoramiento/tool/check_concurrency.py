@@ -12,7 +12,7 @@ def main():
     parser.add_argument('--username',default=os.getenv('ADMIN_USERNAME','admin'))
     args=parser.parse_args()
     client=ApiClient(args.url)
-    client.login(args.username,os.getenv('ADMIN_PASSWORD') or getpass.getpass('Contraseña: '))
+    client.login(args.username,os.getenv('ADMIN_PASSWORD') or getpass.getpass('Password: '))
     _,cats=client.call('GET','/categories')
     ref='RACE-'+str(uuid4())[:12].upper()
     _,costume=client.call('POST','/costumes',{'name':'Traje prueba de concurrencia','designer':'Taller de pruebas','reference':ref,'category_id':cats[0]['id'],'total_units':1})
@@ -20,9 +20,9 @@ def main():
     payload={'customer_id':customer['id'],'items':[{'costume_id':costume['id']}]}
     def rent(_):return client.call('POST','/rentals',payload)[0]
     with ThreadPoolExecutor(max_workers=2) as pool: statuses=list(pool.map(rent,range(2)))
-    print('Códigos recibidos:',statuses)
-    assert sorted(statuses)==[201,409],f'La prueba debe terminar con 201 y 409, recibidos {statuses}'
+    print('Received status codes:',statuses)
+    assert sorted(statuses)==[201,409],f'Expected status codes 201 and 409, received {statuses}'
     _,after=client.call('GET','/costumes/'+costume['id'])
     assert after['available_units']==0
-    print('Concurrencia correcta: una entrega, un conflicto, cero unidades restantes.')
+    print('Concurrency test passed: one successful rental, one conflict, zero remaining units.')
 if __name__=='__main__':main()
