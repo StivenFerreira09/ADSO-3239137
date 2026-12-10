@@ -5,7 +5,7 @@ final class JwtToken {
     private static function base64url(string $text):string {return rtrim(strtr(base64_encode($text),'+/','-_'),'=');}
     private static function decode(string $value):string|false {return base64_decode(strtr($value,'-_','+/'),true);}
     private static function secret():string {
-        $key=(string)env('JWT_SECRET');if(strlen($key)<32) throw new \RuntimeException('JWT_SECRET debe tener 32 caracteres o más.');return $key;
+        $key=(string)env('JWT_SECRET');if(strlen($key)<32) throw new \RuntimeException('JWT_SECRET must contain at least 32 characters.');return $key;
     }
     public static function issue(string $id,string $role):string {
         $head=self::base64url(json_encode(['alg'=>'HS256','typ'=>'JWT']));
