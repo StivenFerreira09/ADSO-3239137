@@ -98,6 +98,7 @@ final class DatabaseCostumeAdapter implements CostumePort
                 throw new ApiException('NOT_FOUND', 'Traje no encontrado.', 404);
             }
             try {
+                // Preserve rented units when adjusting the total inventory.
                 $available = CostumeRules::changeTotal($row->total_units, $row->available_units, $data['total_units']);
             } catch (InvalidArgumentException $e) {
                 throw new ApiException('VALIDATION_ERROR', $e->getMessage(), 422);

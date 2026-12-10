@@ -19,6 +19,7 @@ final class DatabaseOperatorAdapter implements OperatorPort
         return $row ? (array) $row : null;
     }
 
+    // Exclude password hashes when resolving authenticated operators.
     public function findById(string $id): ?array
     {
         $row = DB::table('operators')

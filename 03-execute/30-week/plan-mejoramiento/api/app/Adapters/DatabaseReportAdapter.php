@@ -9,6 +9,7 @@ final class DatabaseReportAdapter implements ReportPort
 {
     public function mostRented(string $from, string $to): array
     {
+        // Aggregate historical rental snapshots instead of current catalogue names.
         return DB::table('rental_items')
             ->join('rentals', 'rentals.id', '=', 'rental_items.rental_id')
             ->whereDate('rentals.rented_at', '>=', $from)

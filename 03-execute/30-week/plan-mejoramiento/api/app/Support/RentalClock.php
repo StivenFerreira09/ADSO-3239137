@@ -11,6 +11,7 @@ final class RentalClock
     {
         $now = CarbonImmutable::now('UTC');
 
+        // Production must always use the real UTC clock.
         if (!in_array(config('app.env'), ['local', 'testing'], true)) {
             return $now;
         }

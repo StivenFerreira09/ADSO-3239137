@@ -56,6 +56,7 @@ final class AuthUseCase
 
         $data = JwtToken::verify($token);
 
+        // Recheck the current operator record instead of trusting JWT claims alone.
         $operator = $this->store->findById($data['sub']);
 
         if (!$operator || $operator['role'] !== $data['role']) {
