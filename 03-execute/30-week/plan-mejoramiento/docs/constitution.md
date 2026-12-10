@@ -58,13 +58,17 @@ Los alquileres y las devoluciones no se eliminan.
 
 El catálogo utiliza baja lógica en lugar de eliminación física.
 
-## Artículo VIII — Fechas y mensajes
+## Artículo VIII — Fechas y convenciones de idioma
 
-Las fechas del sistema deben manejarse en UTC.
+Las fechas y horas del sistema deben manejarse en UTC.
 
-Los mensajes presentados al usuario deben estar en español.
+El código fuente, los identificadores, las variables, las funciones, los métodos, las clases, los comentarios, los nombres de archivos de código, las tablas y columnas de la base de datos, las rutas de la API y los mensajes técnicos internos deben utilizar el idioma inglés.
 
-Los identificadores utilizados en el código deben estar en inglés.
+Los textos de la interfaz, las etiquetas, los mensajes de confirmación, los mensajes de error y las validaciones destinadas al usuario final deben presentarse en español.
+
+La documentación del proyecto se mantiene en español, conservando en inglés los identificadores y términos técnicos correspondientes a la implementación.
+
+**Verificación:** revisión del código fuente, de los comentarios, de los esquemas de base de datos, de las rutas de la API y de los mensajes presentados en la interfaz. Las pruebas automatizadas deben comprobar que los mensajes destinados al usuario se presentan en español.
 
 ## Artículo IX — Concurrencia
 
